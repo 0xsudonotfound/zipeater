@@ -11,6 +11,8 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue?style=for-the-badge)](LICENSE)
 [![Version](https://img.shields.io/badge/version-v0.1.0-brightgreen?style=for-the-badge)](https://github.com/0xSudoNotFound/zipeater/releases)
 
+[![🇹🇷 Türkçe](https://img.shields.io/badge/README-T%C3%BCrk%C3%A7e-E30A17?style=flat-square)](README.tr.md)
+
 </div>
 
 ---
@@ -19,6 +21,16 @@
 
 Normally, extracting a `30 GB` archive that unpacks to `60 GB` requires `90 GB` of total space.  
 `zipeater` uses Linux's `fallocate(FALLOC_FL_PUNCH_HOLE | FALLOC_FL_KEEP_SIZE)` syscall to **free disk blocks from the archive as it extracts**, then deletes the empty archive when finished.
+
+## Supported Formats
+
+| Format | Extensions | Encrypted Support |
+| :--- | :--- | :--- |
+| **ZIP** | `.zip` | Yes (ZipCrypto & AES-256) |
+| **TAR + XZ** | `.tar.xz`, `.txz` | — |
+| **TAR + GZIP** | `.tar.gz`, `.tgz` | — |
+| **TAR + ZSTD** | `.tar.zst`, `.tzst` | — |
+| **TAR** | `.tar` | — |
 
 ## Quick Install (All Linux Distros)
 
@@ -35,17 +47,18 @@ cargo install --git https://github.com/0xSudoNotFound/zipeater
 ## Usage
 
 ```bash
-# Extract to the archive's directory (eats 64MB chunks on-the-fly)
-zipeater x archive.zip
+# Extract directly to the archive's directory (eats 64MB chunks on-the-fly)
+zipeater archive.zip
+zipeater archive.tar.xz
 
 # Custom output directory, chunk size, and RAM buffer limit
-zipeater extract archive.zip -o /path/to/out --chunk-size 128M --max-ram 16M
+zipeater archive.zip -o /path/to/out --chunk-size 128M --max-ram 16M
 
-# Inspect archive without modifying it
+# Inspect a ZIP archive without modifying it
 zipeater info archive.zip
 
 # Simulate extraction without touching disk
-zipeater x archive.zip --dry-run
+zipeater archive.zip --dry-run
 
 # Self-upgrade from GitHub
 zipeater --upgrade
