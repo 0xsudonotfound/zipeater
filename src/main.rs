@@ -1,0 +1,91 @@
+mod cli;
+mod extractor;
+mod punch;
+mod size;
+
+use anyhow::{bail, Context, Result};
+use clap::{CommandFactory, Parser};
+use cli::{Cli, Commands};
+use extractor::{extract_zip, print_info, ExtractOptions};
+use size::parse_size;
+use std::path::Path;
+use std::process::Command;
+
+fn run_upgrade() -> Result<()> {
+    let current = env!("CARGO_PKG_VERSION");
+    println!("Current version: v{current}");
+    println!("Upgrading from https://github.com/0xSudoNotFound/zipeater ...");
+
+    let status = Command::new("cargo")
+        .args([
+            "install",
+            "--git",
+            "https://github.com/0xSudoNotFound/zipeater",
+            "--force",
+        ])
+        .status()
+        .context("Failed to run `cargo install` for upgrade")?;
+
+    if !status.success() {
+        bail!("Upgrade failed (exit code: {:?})", status.code());
+    }
+    println!("zipeater upgraded successfully.");
+    Ok(())
+}
+
+fn main() -> Result<()> {
+    let cli = Cli::parse();
+
+    if cli.upgrade {
+        return run_upgrade();
+    }
+
+    let Some(command) = cli.command else {
+        Cli::command().print_help()?;
+        println!();
+        return Ok(());
+    };
+
+    match command {
+        Commands::Info { archive, password } => {
+            print_info(&archive, password.as_deref())?;
+        }
+        Commands::Extract {
+            archive,
+            output,
+            chunk_size,
+            max_ram,
+            password,
+            overwrite,
+            dry_run,
+            keep_empty,
+            no_punch,
+            verbose,
+            quiet,
+        } => {
+            let resolved_output = output.unwrap_or_else(|| {
+                archive
+                    .parent()
+                    .filter(|p| !p.as_os_str().is_empty())
+                    .unwrap_or_else(|| Path::new("."))
+                    .to_path_buf()
+            });
+
+            let opts = ExtractOptions {
+                output: resolved_output,
+                chunk_size: parse_size(&chunk_size)?,
+                max_ram: parse_size(&max_ram)? as usize,
+                password,
+                overwrite,
+                dry_run,
+                keep_empty,
+                no_punch,
+                verbose,
+                quiet,
+            };
+            extract_zip(&archive, &opts)?;
+        }
+    }
+
+    Ok(())
+}
